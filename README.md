@@ -185,6 +185,16 @@ Wie du daraus Handy-Meldungen machst, steht in [Schritt 6](#6-home-assistant-opt
 | Knöpfe tun nichts, Status „gesperrt“ | „Bedienung freigeben“ anhaken |
 | Status „wartet auf MQTT“ | MQTT-Server nicht erreichbar |
 
+### Skript anpassen
+
+[`test/simulation.py`](test/simulation.py) spielt das Skript am PC gegen einen nachgebauten E320 durch: Stromausfälle, MQTT-Lücken, falsche PIN und mehr. Es braucht nur Python 3 und dauert etwa eine Minute:
+
+```
+python3 test/simulation.py
+```
+
+Am Ende muss „alle bestanden“ stehen. Für einen anderen Zähler musst du dessen Menü in der Klasse `Meter` nachbauen. Den Test am echten Zähler ersetzt das nicht.
+
 Beim Ändern aufpassen: Der Scripter rechnet strikt von links nach rechts, ohne Punkt vor Strich.
 
 ## Verwandte Projekte
