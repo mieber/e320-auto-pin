@@ -1,0 +1,71 @@
+# Meldet das Ergebnis des Lesekopfs aufs Handy.
+#
+# Vorher:
+#  1. Helfer "Text" anlegen: input_text.stromzaehler_letzte_meldung
+#     (merkt sich die letzte Meldung, damit sie nach einem HA-Neustart
+#     nicht noch einmal kommt)
+#  2. DEIN_TOPIC durch das MQTT-Topic des Lesekopfs ersetzen
+#  3. notify.mobile_app_dein_handy durch deinen Benachrichtigungsdienst ersetzen
+#  4. LESEKOPF_IP ersetzen
+#
+# Einfügen: neue Automation > "In YAML bearbeiten"
+
+alias: "Stromzähler: Einrichtung nach Stromausfall melden"
+mode: queued
+max: 10
+triggers:
+  - trigger: mqtt
+    topic: tele/DEIN_TOPIC/ZAEHLER
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.payload | length > 0
+         and trigger.payload != states('input_text.stromzaehler_letzte_meldung') }}
+actions:
+  - variables:
+      neu: "{{ trigger.payload }}"
+      alt: "{{ states('input_text.stromzaehler_letzte_meldung') }}"
+      texte:
+        eingerichtet:
+          t: "Stromzähler: automatisch eingerichtet"
+          m: "Der Zähler wurde nach dem Stromausfall eingerichtet, die Leistung kommt wieder an."
+        eingerichtet_ohne_pin:
+          t: "Stromzähler: InF an, PIN prüfen"
+          m: "Die Leistung kommt an. Die PIN-Sperre ist evtl. noch aktiv, bitte am Display prüfen."
+        fehlgeschlagen:
+          t: "Stromzähler: Automatik fehlgeschlagen"
+          m: "Bitte am Zähler nachsehen und von Hand einrichten: http://LESEKOPF_IP"
+        ohne_leistung:
+          t: "Stromzähler: bitte von Hand einrichten"
+          m: "Keine Leistung, die Automatik ist gesperrt (keine PIN oder 3 Fehlversuche)."
+        keine_daten:
+          t: "Stromzähler: keine Daten"
+          m: "Der Lesekopf empfängt nichts vom Zähler. Sitzt der Kopf richtig?"
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.stromzaehler_letzte_meldung
+    data:
+      value: "{{ neu }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ neu in texte }}"
+        sequence:
+          - action: notify.mobile_app_dein_handy
+            data:
+              title: "{{ texte[neu].t }}"
+              message: "{{ texte[neu].m }}"
+              data:
+                tag: stromzaehler
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ neu == 'ok'
+                 and alt in ['fehlgeschlagen', 'ohne_leistung', 'keine_daten'] }}
+        sequence:
+          - action: notify.mobile_app_dein_handy
+            data:
+              title: "Stromzähler: wieder ok"
+              message: "Die Leistung kommt wieder an."
+              data:
+                tag: stromzaehler

@@ -1,0 +1,583 @@
+>D
+; Landis+Gyr E320 nach einem Stromausfall automatisch einrichten
+; (PIN eingeben, InF an, PIN-Sperre aus). Braucht eine WEISSE Sende-LED!
+; Anleitung und Hinweise: siehe README. MIT-Lizenz, Nutzung auf eigene Gefahr
+; PIN nur im Flash des Kopfs (Eingabe ueber die Webseite), nie hier eintragen!
+; Neue p:-Variablen immer hinten anhaengen
+p:kz1=0
+p:kz2=0
+p:kz3=0
+p:kz4=0
+p:pok=0
+p:zver=0
+sek=0
+dsc=0
+b06=0
+b55=0
+bpin=0
+ball=0
+bsav=0
+pz1=-1
+pz2=-1
+pz3=-1
+pz4=-1
+pph=0
+pix=0
+plft=0
+astp=0
+zwait=0
+req=0
+cnt=0
+dry=0
+zaut=0
+zabr=0
+zlst=0
+ztmp=0
+zo2=0
+zo3=0
+zstil=0
+zprb=1
+zpv=0
+zdat=0
+zpow=0
+zaus=1
+zman=0
+zcd=0
+zmq=0
+zmel=0
+zgem=0
+zhold=0
+ztxt="Start"
+
+>B
+=>sensor53 r
+=>SerialLog 0
+=>MqttRetry 10
+
+>F
+; 100-ms-Takt. GPIO1 = Sende-LED, leuchtet bei LOW: spin(1 0)=AN, spin(1 1)=AUS
+; Scripter rechnet strikt links nach rechts, kein Punkt vor Strich!
+if zlst==0
+then
+spin(1 1)
+spinm(1 1)
+spin(1 1)
+zlst=millis
+endif
+; Haenger ueber 1 s im Ablauf: abbrechen
+ztmp=millis
+ztmp-=zlst
+zlst=millis
+if pph>0
+and ztmp>1000
+then
+zabr=1
+endif
+; Automatik: Leistung da, bevor InF geschaltet wurde: nichts umschalten
+if zaut>0
+and zpow>0
+and astp<3
+then
+zabr=1
+endif
+if zabr>0
+and pph>0
+then
+cnt=0
+spin(1 1)
+pph=9
+endif
+zabr=0
+if cnt>0
+then
+cnt-=1
+if cnt==0
+then
+spin(1 1)
+endif
+endif
+req=0
+if pph==0
+and cnt==0
+then
+if b06>0
+then
+req=6
+zman=1
+endif
+if b55>0
+then
+req=55
+zman=1
+endif
+if bsav>0
+then
+if pz1>=0
+and pz2>=0
+and pz3>=0
+and pz4>=0
+then
+kz1=pz1
+kz2=pz2
+kz3=pz3
+kz4=pz4
+pok=4711
+zver=0
+svars
+=>SaveData
+endif
+ztmp=pz1+pz2+pz3+pz4+4
+if ztmp==0
+then
+kz1=0
+kz2=0
+kz3=0
+kz4=0
+pok=0
+zver=0
+svars
+=>SaveData
+endif
+pz1=-1
+pz2=-1
+pz3=-1
+pz4=-1
+endif
+if pok==4711
+then
+if bpin>0
+then
+pph=1
+endif
+if ball>0
+then
+pph=2
+endif
+if pph>0
+then
+req=0
+zman=1
+zaut=0
+pix=0
+plft=0
+astp=0
+zwait=0
+ztxt="PIN laeuft"
+=>MqttRetry 300
+zlst=millis
+endif
+endif
+endif
+b06=0
+b55=0
+bpin=0
+ball=0
+bsav=0
+; pph: 1 = PIN-Ziffern, 2 = Startimpuls + PIN + Menues, 3 = Menues, 9 = Ende
+; Ziffer n = n Impulse, 3 s ohne Licht = naechste Stelle. astp>0: PIN ist Teil
+; des ganzen Ablaufs. Pausen zaehlen ab Impulsende (in 100 ms)
+if pph>0
+and pph<9
+and cnt==0
+then
+if zwait>0
+then
+zwait-=1
+endif
+if zwait<1
+then
+if pph==3
+then
+if zaut>0
+and astp==3
+and zpow==0
+then
+; Automatik: nach InF bis 15 s auf Leistung warten, sonst Schluss
+plft+=1
+if plft>150
+then
+pph=9
+endif
+else
+astp+=1
+req=6
+zwait=30
+if astp==2
+then
+ztxt="InF Menue"
+endif
+if astp==3
+then
+req=55
+plft=0
+ztxt="InF schalten"
+endif
+if astp==4
+then
+ztxt="PIN Menue"
+endif
+if astp==5
+then
+req=55
+ztxt="PIN schalten"
+endif
+if astp>6
+then
+req=0
+pph=9
+endif
+endif
+endif
+if pph==1
+then
+if plft<1
+then
+pix+=1
+if pix==1
+then
+plft=kz1
+endif
+if pix==2
+then
+plft=kz2
+endif
+if pix==3
+then
+plft=kz3
+endif
+if pix==4
+then
+plft=kz4
+endif
+if plft<1
+then
+zwait=30
+endif
+if pix>4
+then
+plft=0
+pph=9
+if astp>0
+then
+pph=3
+endif
+endif
+endif
+if plft>0
+then
+plft-=1
+req=6
+zwait=10
+if plft<1
+then
+zwait=45
+endif
+endif
+endif
+if pph==2
+then
+pph=1
+astp=1
+req=6
+; 4,5 s: die erste 0 erscheint nach ca. 3 s und gilt nur 3 s (6 s war zu spaet)
+zwait=45
+endif
+endif
+endif
+; Ende oder Abbruch. Ergebnis der Automatik: 6 = ok, 5 = InF ok, PIN unklar
+if pph==9
+then
+if zaut>0
+and zdat>0
+then
+zmel=4
+if zpow>0
+then
+zmel=5
+if astp>6
+then
+zmel=6
+endif
+endif
+endif
+pph=0
+zaut=0
+astp=0
+=>MqttRetry 10
+endif
+; Sicherheitsgrenze: nie laenger als 7 s
+if req>70
+then
+req=70
+endif
+if req>0
+then
+cnt=req
+if dry==0
+then
+spin(1 0)
+endif
+endif
+
+>S
+if sek<9999
+then
+sek+=1
+endif
+if mqtts>0
+and wifis>0
+then
+zmq+=1
+if zmq>999
+then
+zmq=999
+endif
+else
+zmq=0
+dsc=0
+endif
+; --- Was sendet der Zaehler gerade? ---
+; zdat = Daten da, zpow = Leistung da. Aendert sich 4 s lang kein Wert, werden
+; die Gueltig-Merker geloescht und geschaut, was neu kommt (zprb = Sekunden)
+zstil+=1
+if sml[3]!=zo3
+then
+zpow=1
+zdat=1
+zprb=0
+zstil=0
+endif
+if sml[2]!=zo2
+then
+zdat=1
+zstil=0
+endif
+zo2=sml[2]
+zo3=sml[3]
+if zhold>0
+then
+zhold-=1
+zstil=0
+endif
+if zprb>0
+then
+if smlv[2]>0
+then
+zdat=1
+zpv+=1
+if smlv[3]>0
+then
+zpow=1
+zpv=9
+endif
+if zpv>3
+then
+if smlv[3]==0
+then
+zpow=0
+endif
+zprb=0
+zstil=0
+endif
+else
+if zprb<999
+then
+zprb+=1
+endif
+if zprb==7
+then
+; Datenluecke ca. 10 s: wie ein Stromausfall behandeln
+zdat=0
+zpow=0
+zaus=1
+zman=0
+zmel=0
+if pph>0
+then
+zabr=1
+endif
+endif
+if zprb==180
+then
+zmel=3
+endif
+endif
+else
+if zstil>3
+then
+ztmp=smlv[0]
+zprb=1
+zpv=0
+endif
+endif
+; --- Automatik: 3 min Daten ohne Leistung nach Neustart oder Datenluecke ---
+if zaus>0
+and zdat>0
+and zpow==0
+and pph==0
+then
+if zcd<999
+then
+zcd+=1
+endif
+else
+zcd=0
+endif
+if zcd==10
+then
+zmel=7
+endif
+if zpow>0
+and pph==0
+then
+zaus=0
+if zmel!=5
+and zmel!=6
+then
+zmel=1
+endif
+if zver>0
+then
+zver=0
+svars
+=>SaveData
+endif
+endif
+if zcd>=180
+and zman==0
+then
+if pok!=4711
+or zver>2
+then
+zmel=2
+zaus=0
+else
+if zmq>=60
+and cnt==0
+then
+; Versuch zaehlt schon vor dem Start, damit Abstuerze nicht endlos wiederholen
+zver+=1
+svars
+=>SaveData
+=>MqttRetry 300
+zaus=0
+zaut=1
+pix=0
+plft=0
+astp=0
+zwait=0
+ztxt="Automatik laeuft"
+zlst=millis
+pph=2
+endif
+endif
+endif
+; --- Sensoren in HA neu anmelden, erst wenn Werte da sind ---
+; dsc: 0 = offen, 1 = ohne Leistung gemeldet, 2 = komplett gemeldet
+if sek>=30
+and zmq>=5
+and zprb==0
+and pph==0
+and smlv[2]>0
+and smlv[4]>0
+then
+if dsc==0
+and zpow==0
+then
+dsc=1
+zhold=5
+=>Discover 1
+endif
+if dsc<2
+and zpow>0
+and smlv[3]>0
+then
+dsc=2
+zhold=5
+=>Discover 1
+endif
+endif
+; --- Meldung an HA (retained), nur bei Aenderung und mit MQTT ---
+if zmel>0
+and zmel!=zgem
+and zmq>=5
+then
+zgem=zmel
+if zmel==1
+then
+=>Publish2 tele/%topic%/ZAEHLER ok
+endif
+if zmel==2
+then
+=>Publish2 tele/%topic%/ZAEHLER ohne_leistung
+endif
+if zmel==3
+then
+=>Publish2 tele/%topic%/ZAEHLER keine_daten
+endif
+if zmel==4
+then
+=>Publish2 tele/%topic%/ZAEHLER fehlgeschlagen
+endif
+if zmel==5
+then
+=>Publish2 tele/%topic%/ZAEHLER eingerichtet_ohne_pin
+endif
+if zmel==6
+then
+=>Publish2 tele/%topic%/ZAEHLER eingerichtet
+endif
+if zmel==7
+then
+=>Publish2 tele/%topic%/ZAEHLER pruefung
+endif
+endif
+; --- Statuszeile ---
+if pph==0
+then
+ztxt="bereit"
+if pok!=4711
+then
+ztxt="bereit, keine PIN"
+endif
+if zdat==0
+then
+ztxt="kein Signal"
+else
+if zpow==0
+then
+ztxt="keine Leistung"
+if zcd>0
+then
+ztmp=180-zcd
+ztxt="Automatik in "+s(1.0ztmp)+" s"
+if ztmp<1
+then
+ztxt="wartet auf MQTT"
+endif
+if zman>0
+then
+ztxt="manuell"
+endif
+endif
+endif
+endif
+endif
+
+>W
+bu(b06 "Kurz" "Kurz")bu(b55 "Lang" "Lang")
+bu(bpin "PIN abspielen" "PIN abspielen")bu(ball "PIN/INF umschalten" "PIN/INF umschalten")
+nm(-1 9 1 pz1 "Ziffer 1" 70 0)
+nm(-1 9 1 pz2 "Ziffer 2" 70 0)
+nm(-1 9 1 pz3 "Ziffer 3" 70 0)
+nm(-1 9 1 pz4 "Ziffer 4" 70 0)
+bu(bsav "PIN speichern" "PIN speichern")
+Status{m}%ztxt%
+
+>M 1
++1,3,s,20,9600,E320
+1,77070100020800ff@1000,Total Delivered,kWh,Total_out,3
+1,77070100010800ff@1000,Total Consumed,kWh,Total_in,3
+1,77070100100700ff@1,Current power,W,Power_in,19
+1,77070100600100ff@#,Server-ID,,Meter_Number,0
+#
