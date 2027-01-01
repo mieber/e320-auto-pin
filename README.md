@@ -37,17 +37,78 @@ Der vorhandene Vorwiderstand kann bleiben, die LED leuchtet damit hell genug.
 
 **Vorher testen:** Eine weiße LED an einer 3-V-Knopfzelle, kurz vor den optischen Eingang gehalten, muss das Display umschalten.
 
-## Einrichten
+## Schritt für Schritt einrichten
 
-1. Tasmota-Konfiguration sichern und die Firmware aufspielen. Bei 1 MB Flash zuerst `tasmota-minimal`, dann das eigentliche Image.
-2. Den Inhalt von [`tasmota/e320_auto_pin.txt`](tasmota/e320_auto_pin.txt) in den Skript-Editor kopieren, aktivieren und speichern.
-3. Auf der Tasmota-Startseite die vier PIN-Ziffern eintragen (`-1` heißt leer) und **PIN speichern** drücken.
+Voraussetzung: Der Lesekopf ist umgebaut, hängt im WLAN und du kennst seine IP-Adresse und die PIN deines Zählers. Die Menünamen gelten für die englische Oberfläche.
 
-Mit gespeicherter PIN ist die Automatik scharf. **Die Felder leer speichern löscht die PIN und schaltet sie ab.**
+### Welche Datei wohin?
 
-Im SML-Teil (`>M`) darf kein TX-Pin stehen, denn GPIO1 steuert die LED.
+| Datei | Woher | Wohin |
+|---|---|---|
+| `tasmota-minimal.bin.gz` und `tasmota1m_ottelo_tas.bin.gz` | [ZIP von ottelo](https://github.com/ottelo9/tasmota-sml-images/releases/download/V15.4.0_260613/tasmota8266_bundle_ottelo.zip) | Lesekopf: **Firmware Upgrade** |
+| [`tasmota/e320_auto_pin.txt`](tasmota/e320_auto_pin.txt) | dieses Repo | Lesekopf: **Tools → Edit Script** |
+| [`homeassistant/automation.yaml`](homeassistant/automation.yaml) (optional) | dieses Repo | Home Assistant: neue Automation |
 
-### Die Knöpfe
+Am einfachsten lädst du das ganze Repo über **Code → Download ZIP** herunter.
+
+### 1. Firmware aufspielen
+
+Das geht so bei einem ESP8266 mit 1 MB Flash, zum Beispiel dem ESP-01S. Läuft bei dir schon ein ottelo-Image mit Scripter (`_tas`), kannst du den Schritt überspringen.
+
+1. `http://LESEKOPF_IP` im Browser öffnen.
+2. **Configuration → Backup** sichert die Einstellungen. Ein vorhandenes Skript unter **Tools → Edit Script** separat in eine Textdatei kopieren, es kann beim Update verloren gehen.
+3. Die ZIP-Datei von ottelo entpacken.
+4. **Firmware Upgrade** öffnen. Unter „Use file upload“ `tasmota-minimal.bin.gz` wählen und **Start upgrade** drücken.
+5. Etwa eine Minute warten und **den Strom nicht ziehen**.
+6. Dasselbe noch einmal mit `tasmota1m_ottelo_tas.bin.gz`.
+
+Unten auf der Startseite muss jetzt die ottelo-Version stehen.
+
+### 2. MQTT eintragen
+
+Unter **Configuration → MQTT** Host, Benutzer und Passwort deines MQTT-Servers eintragen. **Ohne MQTT-Verbindung startet die Automatik nicht**, die Knöpfe funktionieren trotzdem. Merk dir das Feld **Topic**, du brauchst es für Home Assistant.
+
+### 3. Skript aufspielen
+
+1. [`tasmota/e320_auto_pin.txt`](tasmota/e320_auto_pin.txt) in einem Texteditor öffnen und **alles** kopieren.
+2. Auf dem Lesekopf **Tools → Edit Script** öffnen. Den alten Inhalt löschen und das neue Skript einfügen.
+3. **Script enable** anhaken und **Save** drücken.
+4. Zurück zur Startseite. Dort erscheinen jetzt die Zählerwerte, die Knöpfe und eine Statuszeile.
+
+Dein altes SML-Skript brauchst du nicht mehr, das Auslesen ist schon enthalten. Im SML-Teil (`>M`) darf kein TX-Pin stehen, denn GPIO1 steuert die LED.
+
+### 4. PIN speichern
+
+1. Auf der Startseite **Ziffer 1** bis **Ziffer 4** eintragen (`-1` heißt leer).
+2. **PIN speichern** drücken. Die Felder springen danach auf `-1` zurück.
+
+Die Seite baut sich ständig neu auf, dabei verliert das Feld den Fokus. Also nach jeder Ziffer kurz kontrollieren. Die PIN gehört **nicht** ins Skript.
+
+Ab jetzt ist die Automatik scharf. **Die Felder leer speichern löscht die PIN und schaltet sie ab.**
+
+### 5. Ausprobieren
+
+1. Am Zähler InF auf oFF und PIN auf on stellen, dann auf die Normalanzeige warten.
+2. USB-Stecker des Kopfs kurz ziehen und wieder einstecken.
+3. Zuschauen. Der Status zählt herunter, nach gut 3 Minuten geht es los. Nach etwa 4,5 Minuten ist alles fertig.
+4. Am Display prüfen: InF steht auf on, PIN auf oFF.
+
+### 6. Home Assistant (optional)
+
+Dafür muss die MQTT-Integration in Home Assistant eingerichtet sein.
+
+1. **Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Text** und zum Beispiel „Stromzaehler letzte Meldung“ nennen. Die Entitäts-ID muss zu der in der YAML-Datei passen: `input_text.stromzaehler_letzte_meldung`.
+2. **Einstellungen → Automatisierungen & Szenen → Automatisierung erstellen**, dann im Menü oben rechts **In YAML bearbeiten**.
+3. Den Inhalt von [`homeassistant/automation.yaml`](homeassistant/automation.yaml) einfügen.
+4. Diese Platzhalter ersetzen und speichern:
+
+| Platzhalter | Ersetzen durch |
+|---|---|
+| `DEIN_TOPIC` | Topic des Lesekopfs aus Schritt 2 |
+| `notify.mobile_app_dein_handy` (kommt zweimal vor) | dein Benachrichtigungsdienst |
+| `LESEKOPF_IP` | IP-Adresse des Lesekopfs |
+
+## Die Knöpfe
 
 | Knopf | Wirkung |
 |---|---|
@@ -56,12 +117,6 @@ Im SML-Teil (`>M`) darf kein TX-Pin stehen, denn GPIO1 steuert die LED.
 | PIN/INF umschalten | kompletter Ablauf, aus der Normalanzeige starten |
 
 **Lange Impulse schalten nur um.** Ist InF schon an, geht es mit „PIN/INF umschalten“ aus. Nach einem Knopfdruck ruht die Automatik bis zum nächsten Ausfall.
-
-### Ausprobieren
-
-1. InF auf oFF und PIN auf on stellen, auf die Normalanzeige warten.
-2. USB-Stecker des Kopfs kurz ziehen.
-3. Zuschauen. Nach gut 3 Minuten geht es los, nach etwa 4,5 Minuten ist alles fertig.
 
 ## So läuft es ab
 
@@ -88,7 +143,7 @@ Nur wenn **alles** zutrifft:
 
 Ohne MQTT wartet der Kopf, denn Verbindungsversuche können Tasmota kurz blockieren und die Impulse verfälschen. Hängt er im Ablauf länger als 1 s oder verschwindet das Zählersignal, bricht er ab. Pro Ausfall gibt es nur einen Versuch.
 
-## Home Assistant (optional)
+## Meldungen per MQTT
 
 Der Kopf meldet seinen Zustand retained auf `tele/<topic>/ZAEHLER`:
 
@@ -102,7 +157,7 @@ Der Kopf meldet seinen Zustand retained auf `tele/<topic>/ZAEHLER`:
 | `ohne_leistung` | Automatik gesperrt: keine PIN oder 3 Fehlversuche |
 | `keine_daten` | seit 3 Minuten kein Signal vom Zähler |
 
-Eine fertige Automation mit Handy-Meldung liegt in [`homeassistant/automation.yaml`](homeassistant/automation.yaml).
+Wie du daraus Handy-Meldungen machst, steht in [Schritt 6](#6-home-assistant-optional).
 
 **Auch ohne E320 nützlich:** Tasmota meldet seine Sensoren kurz nach dem Start an HA. Hat der Zähler bis dahin noch nichts gesendet, fehlen sie in der Liste, und HA entfernt sie. Das Skript holt das mit `Discover 1` nach, sobald Werte da sind.
 
