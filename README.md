@@ -33,7 +33,7 @@ Mein E320 hat auf die IR-LED des Hichi nicht reagiert, auf eine weiße LED sofor
 3. Eine weiße LED in passender Größe mit gleicher Polung einlöten.
 4. ESP-01S wieder aufstecken, USB anschließen. Beim Booten sollte die LED kurz flackern.
 
-Die LED leuchtet am alten Vorwiderstand recht schwach. Bei mir reicht das.
+Der vorhandene Vorwiderstand kann bleiben, die LED leuchtet damit hell genug.
 
 **Vorher testen:** Eine weiße LED an einer 3-V-Knopfzelle, kurz vor den optischen Eingang gehalten, muss das Display umschalten.
 
@@ -119,7 +119,7 @@ Eine fertige Automation mit Handy-Meldung liegt in [`homeassistant/automation.ya
 | Symptom | Mögliche Ursache |
 |---|---|
 | LED flackert beim Booten nicht | verkehrt herum eingelötet |
-| Display reagiert nicht | LED zu schwach oder Kopf sitzt schief |
+| Display reagiert nicht | Kopf sitzt schief oder es ist noch die IR-LED drin |
 | Vor der PIN steht eine 0 | erste Pause zu lang: `zwait=45` in Phase 2 verkleinern (Einheit 100 ms) |
 | Erste Ziffer ist zu klein | erste Pause zu kurz: denselben Wert vergrößern |
 | Status „wartet auf MQTT“ | MQTT-Server nicht erreichbar |
