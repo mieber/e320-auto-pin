@@ -47,6 +47,7 @@ zmq=0
 zmel=0
 zgem=0
 zhold=0
+zfrei=0
 ztxt="Start"
 
 >B
@@ -110,7 +111,10 @@ then
 req=55
 zman=1
 endif
+; zfrei = Haken "Bedienung freigeben", bleibt bis zum Abwaehlen oder Neustart.
+; Gilt nur fuer die Knoepfe PIN abspielen, PIN/INF umschalten, PIN speichern
 if bsav>0
+and zfrei>0
 then
 if pz1>=0
 and pz2>=0
@@ -144,6 +148,7 @@ pz3=-1
 pz4=-1
 endif
 if pok==4711
+and zfrei>0
 then
 if bpin>0
 then
@@ -536,6 +541,10 @@ endif
 if pph==0
 then
 ztxt="bereit"
+if zfrei==0
+then
+ztxt="bereit, gesperrt"
+endif
 if pok!=4711
 then
 ztxt="bereit, keine PIN"
@@ -566,6 +575,7 @@ endif
 
 >W
 bu(b06 "Kurz" "Kurz")bu(b55 "Lang" "Lang")
+ck(zfrei "Bedienung freigeben")
 bu(bpin "PIN abspielen" "PIN abspielen")bu(ball "PIN/INF umschalten" "PIN/INF umschalten")
 nm(-1 9 1 pz1 "Ziffer 1" 70 0)
 nm(-1 9 1 pz2 "Ziffer 2" 70 0)

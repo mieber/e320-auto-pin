@@ -80,11 +80,12 @@ Dein altes SML-Skript brauchst du nicht mehr, das Auslesen ist schon enthalten. 
 ### 4. PIN speichern
 
 1. Auf der Startseite **Ziffer 1** bis **Ziffer 4** eintragen (`-1` heißt leer).
-2. **PIN speichern** drücken. Die Felder springen danach auf `-1` zurück.
+2. **Bedienung freigeben** anhaken und **PIN speichern** drücken. Die Felder springen danach auf `-1` zurück.
+3. Den Haken wieder wegnehmen.
 
 Die Seite baut sich ständig neu auf, dabei verliert das Feld den Fokus. Also nach jeder Ziffer kurz kontrollieren. Die PIN gehört **nicht** ins Skript.
 
-Ab jetzt ist die Automatik scharf. **Die Felder leer speichern löscht die PIN und schaltet sie ab.**
+Ab jetzt ist die Automatik scharf. **Die Felder leer speichern (mit Haken) löscht die PIN und schaltet sie ab.**
 
 ### 5. Ausprobieren
 
@@ -113,8 +114,12 @@ Dafür muss die MQTT-Integration in Home Assistant eingerichtet sein.
 | Knopf | Wirkung |
 |---|---|
 | Kurz / Lang | einzelner Impuls mit 0,6 s / 5,5 s |
+| Bedienung freigeben | Haken, der die drei Knöpfe darunter entsperrt. Bleibt gesetzt, bis du ihn wegnimmst oder der Kopf neu startet |
 | PIN abspielen | gibt nur die PIN ein. Innerhalb von 3 s drücken, nachdem die erste 0 erscheint |
 | PIN/INF umschalten | kompletter Ablauf, aus der Normalanzeige starten |
+| PIN speichern | übernimmt die vier Ziffern, leere Felder löschen die PIN |
+
+Ohne Haken tun „PIN abspielen“, „PIN/INF umschalten“ und „PIN speichern“ nichts, der Status zeigt dann „gesperrt“. Das schützt nur vor versehentlichem Drücken. **Die Automatik läuft auch gesperrt**, Kurz und Lang sind immer frei.
 
 **Lange Impulse schalten nur um.** Ist InF schon an, geht es mit „PIN/INF umschalten“ aus. Nach einem Knopfdruck ruht die Automatik bis zum nächsten Ausfall.
 
@@ -177,6 +182,7 @@ Wie du daraus Handy-Meldungen machst, steht in [Schritt 6](#6-home-assistant-opt
 | Display reagiert nicht | Kopf sitzt schief oder es ist noch die IR-LED drin |
 | Vor der PIN steht eine 0 | erste Pause zu lang: `zwait=45` in Phase 2 verkleinern (Einheit 100 ms) |
 | Erste Ziffer ist zu klein | erste Pause zu kurz: denselben Wert vergrößern |
+| Knöpfe tun nichts, Status „gesperrt“ | „Bedienung freigeben“ anhaken |
 | Status „wartet auf MQTT“ | MQTT-Server nicht erreichbar |
 
 Beim Ändern aufpassen: Der Scripter rechnet strikt von links nach rechts, ohne Punkt vor Strich.
